@@ -1,8 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { TransportKind } from '@/lib/trips'
+import { isSkip, isYes, parseKoreanNumber } from '@/lib/voice'
 import { endTrip } from '../../actions'
+import { VoiceGuide, type VoiceStep } from '../../VoiceGuide'
 
 const INPUT =
   'w-full rounded-xl bg-slate-50 px-3.5 py-3 text-base text-slate-900 shadow-[inset_0_0_0_1px_#e2e8f0] placeholder:text-slate-400 focus:outline-none focus:shadow-[inset_0_0_0_1.5px_#0f172a] dark:bg-slate-800 dark:text-slate-100'
@@ -28,16 +30,80 @@ export function TripEndForm({
   const [endKm, setEndKm] = useState('')
   const [refueled, setRefueled] = useState(false)
 
+  const [fuel, setFuel] = useState('')
+  const [returnLocation, setReturnLocation] = useState('')
+  const formRef = useRef<HTMLFormElement>(null)
+
   const endNum = endKm.trim() ? Number(endKm.replace(/,/g, '')) : NaN
   const dist = Number.isFinite(endNum) && startKm !== null && endNum >= startKm ? endNum - startKm : null
   const hasVehicle = transport !== '기타'
 
+  const voiceSteps: VoiceStep[] = []
+  if (hasVehicle) {
+    voiceSteps.push(
+      {
+        aliases: ['킬로', '킬로수'],
+        question: '도착 킬로수는요? 모르면 건너뛰어라고 하세요.',
+        apply: (text) => {
+          if (isSkip(text)) {
+            setEndKm('')
+            return { ok: true, echo: '킬로수 없음' }
+          }
+          const n = parseKoreanNumber(text)
+          if (n === null) return { ok: false, message: '숫자를 알아듣지 못했어요.' }
+          if (startKm !== null && n < startKm) {
+            return { ok: false, message: `${n}은 출발 킬로수 ${startKm}보다 작아요.` }
+          }
+          setEndKm(String(n))
+          return { ok: true, echo: `${n} 킬로` }
+        },
+      },
+      {
+        aliases: ['주유'],
+        question: '주유했으면 금액을, 안 했으면 아니요라고 하세요.',
+        apply: (text) => {
+          if (isSkip(text)) {
+            setRefueled(false)
+            setFuel('')
+            return { ok: true, echo: '주유 안 함' }
+          }
+          const n = parseKoreanNumber(text)
+          if (n === null || n < 1000) {
+            if (isYes(text)) setRefueled(true)
+            return { ok: false, message: '주유 금액을 원 단위로 말씀해 주세요.' }
+          }
+          setRefueled(true)
+          setFuel(String(n))
+          return { ok: true, echo: `주유 ${n}원` }
+        },
+      },
+    )
+  }
+  if (transport === '업무용') {
+    voiceSteps.push({
+      aliases: ['위치'],
+      question: '차는 어디에 두셨어요? 없으면 건너뛰어라고 하세요.',
+      apply: (text) => {
+        const v = isSkip(text) ? '' : text.slice(0, 200)
+        setReturnLocation(v)
+        return { ok: true, echo: v || '반납 위치 없음' }
+      },
+    })
+  }
+
   return (
     <form
+      ref={formRef}
       action={endTrip}
       className="space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-900/5 dark:bg-slate-900 dark:ring-slate-800"
     >
       <input type="hidden" name="trip_id" value={tripId} />
+
+      <VoiceGuide
+        steps={voiceSteps}
+        confirmQuestion="도착 처리할까요?"
+        onConfirm={() => formRef.current?.requestSubmit()}
+      />
 
       <div className="grid grid-cols-2 gap-3">
         <label className="block space-y-1.5">
@@ -94,7 +160,7 @@ export function TripEndForm({
           </div>
           {refueled && (
             <div className="relative">
-              <input name="refuel_amount_krw" type="number" min={0} step={100} inputMode="numeric" placeholder="주유 금액" className={INPUT + ' pr-10'} />
+              <input name="refuel_amount_krw" type="number" min={0} step={1} inputMode="numeric" value={fuel} onChange={(e) => setFuel(e.currentTarget.value)} placeholder="주유 금액" className={INPUT + ' pr-10'} />
               <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[13px] font-medium text-slate-400">원</span>
             </div>
           )}
@@ -106,7 +172,7 @@ export function TripEndForm({
           <span className={LABEL}>
             반납 위치<span className={HINT}>선택</span>
           </span>
-          <input name="return_location" maxLength={200} placeholder="예: 본사 주차장 B2-3" className={INPUT} />
+          <input name="return_location" maxLength={200} value={returnLocation} onChange={(e) => setReturnLocation(e.currentTarget.value)} placeholder="예: 본사 주차장 B2-3" className={INPUT} />
           <p className="text-xs text-slate-500">다음 운전자가 차량을 찾는 힌트입니다.</p>
         </label>
       )}

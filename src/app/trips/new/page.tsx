@@ -16,7 +16,7 @@ const pickName = (e: EmbeddedEmployee): string | null => {
 export default async function NewTripPage({
   searchParams,
 }: {
-  searchParams: Promise<{ vehicle?: string }>
+  searchParams: Promise<{ vehicle?: string; voice?: string }>
 }) {
   const sp = await searchParams
   const supabase = await createClient()
@@ -128,6 +128,7 @@ export default async function NewTripPage({
           recentPlaces={recentPlaces}
           myPlate={me.vehicle_plate}
           defaultVehicleId={defaultVehicleId}
+          autoVoice={sp.voice === '1'}
         />
       </div>
     </main>

@@ -55,7 +55,7 @@ export const SCENARIOS: Scenario[] = [
     permissions: [],
     workTypes: [],
     routes: ['/trips', '/trips/new', '/vehicles'],
-    lastReviewed: '2026-09-20',
+    lastReviewed: '2026-12-27',
   },
   {
     slug: 'daily-report',

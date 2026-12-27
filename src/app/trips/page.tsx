@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { Book, ChevronRight, Download, MapPin, Plus, Search, Settings, Users, Car, Clock } from 'lucide-react'
+import { Book, ChevronRight, Download, MapPin, Plus, Search, Settings, Users, Car, Clock, Mic } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import {
   currentMonthKST,
@@ -419,6 +419,13 @@ export default async function TripsPage() {
             >
               <Plus className="h-5 w-5" />
               외근 시작
+            </Link>
+            <Link
+              href="/trips/new?voice=1"
+              className="flex items-center justify-center gap-1.5 rounded-[14px] bg-blue-700 px-4 py-3 text-base font-bold text-white hover:bg-blue-800"
+            >
+              <Mic className="h-5 w-5" />
+              말로 입력
             </Link>
           </Surface>
         )}

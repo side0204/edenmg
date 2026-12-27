@@ -54,6 +54,17 @@ export default function Page() {
         </Step>
       </div>
 
+      <SectionTitle>말로 입력하기</SectionTitle>
+      <p>
+        「외근·차량」 탭의 「말로 입력」을 누르면 앱이 목적, 장소, 차량, 동행인을 차례로 묻습니다. 말로 답하고
+        마지막에 「네」라고 하면 출발합니다. 도착 화면의 「말로 입력」은 킬로수, 주유, 반납 위치를 묻습니다.
+        「다시」, 「장소 다시」, 「그만」이라고 말할 수 있습니다.
+      </p>
+      <Warning>
+        처음에는 마이크 사용을 허용해야 합니다. 알아들은 내용을 확인한 뒤 「네」라고 하세요. 운전 중에는
+        사용하지 마세요. 음성은 브라우저 업체 서버로 전송될 수 있습니다.
+      </Warning>
+
       <SectionTitle>도착 · 반납</SectionTitle>
       <div className="space-y-4">
         <Step n={1}>

@@ -1357,6 +1357,13 @@ owner 요구: 외근과 차량관리를 한 화면에서. 업무용/자차 구�
 - **기존 차량 화면**: `/vehicles` = 「차량 관리」(등록·수정·사용 종료·운행 현황, 뒤로가기 → /trips). `/vehicles/[id]/checkout` → `/trips/new?vehicle=`, `/vehicles/[id]/return` → `/trips/[tripId]/end` 리다이렉트. 운행 이력 검색·CSV 에 구분·장소·도착예정·동행인 열 추가
 - **후속 후보**: 차계부 영수증 사진(R2), PC 표 열 설정 저장(공사 목록 패턴), 자차 정산 월 CSV(단가 미정), 외근 수정(관리자)
 
+#### 후속 (2026-12-27): 음성 입력
+
+- [`VoiceGuide`](./src/app/trips/VoiceGuide.tsx) 「말로 입력」: 질문에 말로 답하고 「네」 로 저장. 외근 시작(목적·장소·차량·동행) / 도착(킬로수·주유·반납 위치). 「다시」·「장소 다시」·「그만」
+- [`src/lib/voice.ts`](./src/lib/voice.ts) 규칙 기반 해석 (AI 호출 없음), [`speech.ts`](./src/app/trips/speech.ts) 브라우저 음성 인식·읽어주기
+- `/trips` 의 「말로 입력」 → `/trips/new?voice=1` 자동 시작. 미지원 브라우저에선 버튼 숨김. DB 변경 없음
+- 휴대폰 실기 검증 전. 도착 예정시간은 음성 질문에 없음
+
 ### 🟡 미완 / 후속
 
 - **운영 작업 (owner 가 Supabase Dashboard 에서 SQL 실행 필요)** ⚠️

@@ -1,8 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Check, MapPin } from 'lucide-react'
-import { OTHER_TRANSPORT_OPTIONS, TRANSPORT_VALUES, type TransportKind } from '@/lib/trips'
+import { MAX_COMPANIONS, OTHER_TRANSPORT_OPTIONS, TRANSPORT_VALUES, type TransportKind } from '@/lib/trips'
+import { parseCompanions, parseTransport } from '@/lib/voice'
+import { VoiceGuide, type VoiceStep } from '../VoiceGuide'
 import { startTrip } from '../actions'
 import { CompanionPicker, type CompanionCandidate } from './CompanionPicker'
 
@@ -31,12 +33,14 @@ export function TripStartForm({
   recentPlaces,
   myPlate,
   defaultVehicleId,
+  autoVoice,
 }: {
   vehicles: VehicleOption[]
   candidates: CompanionCandidate[]
   recentPlaces: string[]
   myPlate: string | null
   defaultVehicleId: string | null
+  autoVoice: boolean
 }) {
   const firstFree = vehicles.find((v) => !v.inUseBy)?.id ?? ''
   const [transport, setTransport] = useState<TransportKind>('업무용')
@@ -44,18 +48,82 @@ export function TripStartForm({
   const [place, setPlace] = useState('')
   const [departed, setDeparted] = useState<string>(() => nowHm())
 
+  const [purpose, setPurpose] = useState('')
+  const [otherNote, setOtherNote] = useState<string>(OTHER_TRANSPORT_OPTIONS[0])
+  const [companionIds, setCompanionIds] = useState<string[]>([])
+  const formRef = useRef<HTMLFormElement>(null)
+
   const selectedVehicle = vehicles.find((v) => v.id === vehicleId) ?? null
+
+  const voiceSteps: VoiceStep[] = [
+    {
+      aliases: ['목적'],
+      question: '업무목적은요?',
+      apply: (text) => {
+        const v = text.slice(0, 100)
+        setPurpose(v)
+        return { ok: true, echo: v }
+      },
+    },
+    {
+      aliases: ['장소'],
+      question: '어디로 가세요?',
+      apply: (text) => {
+        const v = text.slice(0, 200)
+        setPlace(v)
+        return { ok: true, echo: v }
+      },
+    },
+    {
+      aliases: ['차량', '차'],
+      question: '무엇을 타세요?',
+      apply: (text) => {
+        const r = parseTransport(text, vehicles, myPlate)
+        if (!r.ok) return r
+        setTransport(r.transport)
+        if (r.vehicleId) setVehicleId(r.vehicleId)
+        if (r.otherNote) setOtherNote(r.otherNote)
+        return { ok: true, echo: r.echo }
+      },
+    },
+    {
+      aliases: ['동행', '동행인'],
+      question: '같이 가는 분은요? 없으면 없어라고 하세요.',
+      apply: (text) => {
+        const r = parseCompanions(text, candidates, MAX_COMPANIONS)
+        if (!r.ok) return r
+        setCompanionIds(r.ids)
+        return { ok: true, echo: r.echo }
+      },
+    },
+  ]
 
   return (
     <form
+      ref={formRef}
       action={startTrip}
       className="space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-900/5 dark:bg-slate-900 dark:ring-slate-800"
     >
+      <VoiceGuide
+        steps={voiceSteps}
+        confirmQuestion="출발할까요?"
+        onConfirm={() => formRef.current?.requestSubmit()}
+        autoStart={autoVoice}
+      />
+
       <label className="block space-y-1.5">
         <span className={LABEL}>
           업무목적 <span className="text-rose-600">*</span>
         </span>
-        <input name="purpose" required maxLength={100} placeholder="예: 함체 신설 자재 반입" className={INPUT} />
+        <input
+          name="purpose"
+          required
+          maxLength={100}
+          value={purpose}
+          onChange={(e) => setPurpose(e.currentTarget.value)}
+          placeholder="예: 함체 신설 자재 반입"
+          className={INPUT}
+        />
       </label>
 
       <div className="space-y-1.5">
@@ -214,7 +282,7 @@ export function TripStartForm({
       {transport === '기타' && (
         <label className="block space-y-1.5">
           <span className={LABEL}>이동 방법</span>
-          <select name="other_note" className={INPUT}>
+          <select name="other_note" value={otherNote} onChange={(e) => setOtherNote(e.currentTarget.value)} className={INPUT}>
             {OTHER_TRANSPORT_OPTIONS.map((o) => (
               <option key={o} value={o}>
                 {o}
@@ -247,7 +315,7 @@ export function TripStartForm({
 
       <div className="space-y-1.5">
         <span className={LABEL}>동행인</span>
-        <CompanionPicker candidates={candidates} />
+        <CompanionPicker candidates={candidates} value={companionIds} onChange={setCompanionIds} />
       </div>
 
       <button

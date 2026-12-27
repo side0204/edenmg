@@ -21,15 +21,15 @@ export type CompanionCandidate = {
 
 export function CompanionPicker({
   candidates,
-  initialIds = [],
+  value,
+  onChange,
 }: {
   candidates: CompanionCandidate[]
-  initialIds?: string[]
+  value: string[]
+  onChange: (ids: string[]) => void
 }) {
   const byId = useMemo(() => new Map(candidates.map((c) => [c.id, c])), [candidates])
-  const [selected, setSelected] = useState<CompanionCandidate[]>(() =>
-    initialIds.map((id) => byId.get(id)).filter((c): c is CompanionCandidate => !!c),
-  )
+  const selected = value.map((id) => byId.get(id)).filter((c): c is CompanionCandidate => !!c)
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
 
@@ -42,7 +42,7 @@ export function CompanionPicker({
     }
   }, [open])
 
-  const selectedIds = useMemo(() => new Set(selected.map((s) => s.id)), [selected])
+  const selectedIds = new Set(value)
   const full = selected.length >= MAX_COMPANIONS
 
   const q = query.trim().toLowerCase()
@@ -52,11 +52,8 @@ export function CompanionPicker({
   })
 
   const toggle = (c: CompanionCandidate) => {
-    setSelected((prev) => {
-      if (prev.some((s) => s.id === c.id)) return prev.filter((s) => s.id !== c.id)
-      if (prev.length >= MAX_COMPANIONS) return prev
-      return [...prev, c]
-    })
+    if (value.includes(c.id)) onChange(value.filter((id) => id !== c.id))
+    else if (value.length < MAX_COMPANIONS) onChange([...value, c.id])
   }
 
   return (
@@ -68,7 +65,7 @@ export function CompanionPicker({
           <button
             key={s.id}
             type="button"
-            onClick={() => setSelected((prev) => prev.filter((x) => x.id !== s.id))}
+            onClick={() => onChange(value.filter((id) => id !== s.id))}
             className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-2 text-[13px] font-medium text-white"
             title="탭하여 제거"
           >
