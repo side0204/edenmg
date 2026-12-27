@@ -47,6 +47,7 @@ const REDO_WORDS: Record<string, string> = {
   동행인: '동행인', 동행: '동행',
   도착킬로수: '킬로수', 도착킬로: '킬로', 킬로수: '킬로수', 킬로: '킬로',
   주유금액: '주유', 주유: '주유',
+  출발킬로수: '출발킬로', 출발킬로: '출발킬로', 출발km: '출발킬로',
   반납위치: '위치', 위치: '위치',
 }
 
@@ -55,6 +56,18 @@ export function parseRedo(t: string): string | null {
   const m = squash(t).match(/^(.*?)(은|는|을|를)?(다시|수정|고쳐|바꿔)(할게|해)?(줘)?요?$/)
   if (!m) return null
   return m[1] === '' ? '' : (REDO_WORDS[m[1]] ?? null)
+}
+
+/** 출발 km 확인 대답. keep=안내한 값 그대로, clear=비움, number=바꿀 값, null=못 알아들음 */
+export function parseStartKm(
+  text: string,
+  known: number | null,
+): { kind: 'keep' } | { kind: 'clear' } | { kind: 'number'; value: number } | null {
+  if (known !== null && !/\d/.test(text) && (isYes(text) || /(맞아|맞습|맞음|그대로)/.test(text))) return { kind: 'keep' }
+  if (/^\s*(없|건너|패스|넘어|몰라|모르)/.test(text)) return { kind: 'clear' }
+  const value = parseKoreanNumber(text.replace(/^\s*(아니요|아니야|아니|아뇨)/, ''))
+  // "이"·"사" 같은 한 글자 오인식은 버림
+  return value !== null && value >= 10 ? { kind: 'number', value } : null
 }
 
 export type VoiceVehicle = { id: string; label: string; inUseBy: string | null }

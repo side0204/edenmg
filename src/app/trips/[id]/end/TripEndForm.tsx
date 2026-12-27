@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 import type { TransportKind } from '@/lib/trips'
-import { isSkip, isYes, parseKoreanNumber } from '@/lib/voice'
+import { isSkip, isYes, parseKoreanNumber, parseStartKm } from '@/lib/voice'
 import { endTrip } from '../../actions'
 import { VoiceGuide, type VoiceStep } from '../../VoiceGuide'
 
@@ -33,14 +33,31 @@ export function TripEndForm({
   const [fuel, setFuel] = useState('')
   const [returnLocation, setReturnLocation] = useState('')
   const formRef = useRef<HTMLFormElement>(null)
+  // 음성으로 고친 출발 km (null = 고치지 않음). ref 는 다음 질문의 검증용
+  const [fixedStartKm, setFixedStartKm] = useState<number | null>(null)
+  const startRef = useRef(startKm)
+  const effectiveStart = fixedStartKm ?? startKm
 
   const endNum = endKm.trim() ? Number(endKm.replace(/,/g, '')) : NaN
-  const dist = Number.isFinite(endNum) && startKm !== null && endNum >= startKm ? endNum - startKm : null
+  const dist = Number.isFinite(endNum) && effectiveStart !== null && endNum >= effectiveStart ? endNum - effectiveStart : null
   const hasVehicle = transport !== '기타'
 
-  const voiceSteps: VoiceStep[] = []
-  if (hasVehicle) {
-    voiceSteps.push(
+  const kmSteps: VoiceStep[] = [
+      {
+        aliases: ['출발킬로'],
+        question: () =>
+          startRef.current !== null
+            ? `출발 킬로수는 ${startRef.current}이에요. 맞으면 네, 다르면 숫자를 말씀해 주세요.`
+            : '출발 킬로수가 비어 있어요. 숫자를 말씀하거나 건너뛰어라고 하세요.',
+        apply: (text) => {
+          const r = parseStartKm(text, startRef.current)
+          if (!r) return { ok: false, message: '숫자를 알아듣지 못했어요.' }
+          if (r.kind !== 'number') return { ok: true, echo: '' }
+          startRef.current = r.value
+          setFixedStartKm(r.value)
+          return { ok: true, echo: `출발 ${r.value} 킬로로 수정` }
+        },
+      },
       {
         aliases: ['킬로', '킬로수'],
         question: '도착 킬로수는요? 모르면 건너뛰어라고 하세요.',
@@ -51,8 +68,9 @@ export function TripEndForm({
           }
           const n = parseKoreanNumber(text)
           if (n === null) return { ok: false, message: '숫자를 알아듣지 못했어요.' }
-          if (startKm !== null && n < startKm) {
-            return { ok: false, message: `${n}은 출발 킬로수 ${startKm}보다 작아요.` }
+          const start = startRef.current
+          if (start !== null && n < start) {
+            return { ok: false, message: `${n}은 출발 킬로수 ${start}보다 작아요. 출발이 틀렸으면 출발 킬로 수정이라고 하세요.` }
           }
           setEndKm(String(n))
           return { ok: true, echo: `${n} 킬로` }
@@ -77,10 +95,9 @@ export function TripEndForm({
           return { ok: true, echo: `주유 ${n}원` }
         },
       },
-    )
-  }
-  if (transport === '업무용') {
-    voiceSteps.push({
+  ]
+  const locationSteps: VoiceStep[] = [
+    {
       aliases: ['위치'],
       question: '차는 어디에 두셨어요? 없으면 건너뛰어라고 하세요.',
       apply: (text) => {
@@ -88,8 +105,12 @@ export function TripEndForm({
         setReturnLocation(v)
         return { ok: true, echo: v || '반납 위치 없음' }
       },
-    })
-  }
+    },
+  ]
+  const voiceSteps: VoiceStep[] = [
+    ...(hasVehicle ? kmSteps : []),
+    ...(transport === '업무용' ? locationSteps : []),
+  ]
 
   return (
     <form
@@ -98,6 +119,7 @@ export function TripEndForm({
       className="space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-900/5 dark:bg-slate-900 dark:ring-slate-800"
     >
       <input type="hidden" name="trip_id" value={tripId} />
+      {fixedStartKm !== null && <input type="hidden" name="start_odometer_km" value={fixedStartKm} />}
 
       <VoiceGuide
         steps={voiceSteps}
@@ -120,17 +142,23 @@ export function TripEndForm({
             <input
               name="end_odometer_km"
               type="number"
-              min={startKm ?? 0}
+              min={effectiveStart ?? 0}
               step={1}
               inputMode="numeric"
               value={endKm}
               onChange={(e) => setEndKm(e.currentTarget.value)}
-              placeholder={startKm !== null ? `${startKm.toLocaleString()} 이상` : '계기판 누적 km'}
+              placeholder={effectiveStart !== null ? `${effectiveStart.toLocaleString()} 이상` : '계기판 누적 km'}
               className={INPUT}
             />
           </label>
         )}
       </div>
+
+      {fixedStartKm !== null && (
+        <p className="text-[13px] font-semibold text-blue-700">
+          출발 km {startKm?.toLocaleString() ?? '미입력'} 에서 {fixedStartKm.toLocaleString()} 로 수정됩니다.
+        </p>
+      )}
 
       {hasVehicle && dist !== null && (
         <div className="flex items-center justify-between rounded-xl bg-emerald-50 px-3.5 py-2.5">

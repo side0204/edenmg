@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react'
 import { Check, MapPin } from 'lucide-react'
 import { MAX_COMPANIONS, OTHER_TRANSPORT_OPTIONS, TRANSPORT_VALUES, type TransportKind } from '@/lib/trips'
-import { parseCompanions, parseTransport } from '@/lib/voice'
+import { parseCompanions, parseStartKm, parseTransport } from '@/lib/voice'
 import { VoiceGuide, type VoiceStep } from '../VoiceGuide'
 import { startTrip } from '../actions'
 import { CompanionPicker, type CompanionCandidate } from './CompanionPicker'
@@ -51,7 +51,10 @@ export function TripStartForm({
   const [purpose, setPurpose] = useState('')
   const [otherNote, setOtherNote] = useState<string>(OTHER_TRANSPORT_OPTIONS[0])
   const [companionIds, setCompanionIds] = useState<string[]>([])
+  const [startKm, setStartKm] = useState('')
   const formRef = useRef<HTMLFormElement>(null)
+  // 음성 질문은 시작 시점의 클로저를 쓰므로, 방금 고른 차량은 ref 로 읽는다
+  const picked = useRef<{ transport: TransportKind; lastKm: number | null }>({ transport: '업무용', lastKm: null })
 
   const selectedVehicle = vehicles.find((v) => v.id === vehicleId) ?? null
 
@@ -83,7 +86,32 @@ export function TripStartForm({
         setTransport(r.transport)
         if (r.vehicleId) setVehicleId(r.vehicleId)
         if (r.otherNote) setOtherNote(r.otherNote)
+        picked.current = {
+          transport: r.transport,
+          lastKm: vehicles.find((v) => v.id === r.vehicleId)?.lastEndKm ?? null,
+        }
+        setStartKm('')
         return { ok: true, echo: r.echo }
+      },
+    },
+    {
+      aliases: ['출발킬로', '킬로수', '킬로'],
+      skip: () => picked.current.transport === '기타',
+      question: () =>
+        picked.current.lastKm !== null
+          ? `출발 킬로수는 ${picked.current.lastKm}이에요. 맞으면 네, 다르면 숫자를 말씀해 주세요.`
+          : '출발 킬로수는요? 모르면 건너뛰어라고 하세요.',
+      apply: (text) => {
+        const known = picked.current.lastKm
+        const r = parseStartKm(text, known)
+        if (!r) return { ok: false, message: '숫자를 알아듣지 못했어요.' }
+        if (r.kind === 'clear') {
+          setStartKm('')
+          return { ok: true, echo: '출발 킬로수 없음' }
+        }
+        const km = r.kind === 'keep' ? known! : r.value
+        setStartKm(String(km))
+        return { ok: true, echo: `출발 ${km} 킬로` }
       },
     },
     {
@@ -300,6 +328,8 @@ export function TripStartForm({
           <input
             name="start_odometer_km"
             type="number"
+            value={startKm}
+            onChange={(e) => setStartKm(e.currentTarget.value)}
             min={0}
             step={1}
             inputMode="numeric"

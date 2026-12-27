@@ -8,7 +8,10 @@ import { listenOnce, speak, speechSupported, stopSpeech } from './speech'
 export type VoiceStep = {
   /** "장소 다시" 의 '장소' 와 맞추는 말 */
   aliases: string[]
-  question: string
+  /** 앞 답에 따라 달라지면 함수 */
+  question: string | (() => string)
+  /** true 면 묻지 않고 넘어감 (예: 대중교통이면 출발 km) */
+  skip?: () => boolean
   /** 알아들은 말을 폼에 반영. echo 는 확인용으로 읽어주는 값 */
   apply: (text: string) => { ok: true; echo: string } | { ok: false; message: string }
 }
@@ -57,7 +60,17 @@ export function VoiceGuide({
     try {
       while (alive()) {
         const step = steps[i]
-        const question = step ? step.question : `${echoes.filter(Boolean).join('. ')}. ${confirmQuestion}`
+        if (step?.skip?.()) {
+          echoes[i] = ''
+          i = returnTo ?? i + 1
+          returnTo = null
+          continue
+        }
+        const question = !step
+          ? `${echoes.filter(Boolean).join('. ')}. ${confirmQuestion}`
+          : typeof step.question === 'function'
+            ? step.question()
+            : step.question
         const say = notice ? `${notice} ${question}` : question
         setPrompt(say)
         await speak(say)
@@ -77,7 +90,8 @@ export function VoiceGuide({
 
         const redo = parseRedo(text)
         if (redo !== null) {
-          const target = redo ? steps.findIndex((s) => s.aliases.includes(redo)) : i - 1
+          let target = redo ? steps.findIndex((s) => s.aliases.includes(redo)) : i - 1
+          while (!redo && target >= 0 && steps[target].skip?.()) target -= 1
           if (target >= 0 && target < i) {
             returnTo = Math.max(returnTo ?? i, i)
             i = target

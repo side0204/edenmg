@@ -208,6 +208,8 @@ export async function endTrip(formData: FormData) {
 
   const arrivedTime = String(formData.get('arrived_time') ?? '').trim()
   const endKm = parseIntOrNull(formData.get('end_odometer_km'))
+  // 도착 시 음성으로 고친 출발 km (없으면 기존 값 유지)
+  const fixedStartKm = parseIntOrNull(formData.get('start_odometer_km'))
   const refueled = formData.get('refueled') === 'on'
   const refuelAmount = refueled ? parseIntOrNull(formData.get('refuel_amount_krw')) : null
   const returnLocation = String(formData.get('return_location') ?? '').trim() || null
@@ -238,7 +240,9 @@ export async function endTrip(formData: FormData) {
   if (trip.driver_employee_id !== me.id && me.permission !== 'admin') {
     fail('/trips', '본인 외근만 도착 처리할 수 있습니다.')
   }
-  if (endKm !== null && trip.start_odometer_km !== null && endKm < trip.start_odometer_km) {
+  if (fixedStartKm !== null && fixedStartKm < 0) fail(back, '출발 km 는 0 이상이어야 합니다.')
+  const startKm = fixedStartKm ?? trip.start_odometer_km
+  if (endKm !== null && startKm !== null && endKm < startKm) {
     fail(back, '도착 km 는 출발 km 이상이어야 합니다.')
   }
 
@@ -254,6 +258,7 @@ export async function endTrip(formData: FormData) {
     .from('vehicle_trips')
     .update({
       returned_at: arrivedAt,
+      start_odometer_km: startKm,
       end_odometer_km: endKm,
       refueled,
       refuel_amount_krw: refueled ? refuelAmount : null,
