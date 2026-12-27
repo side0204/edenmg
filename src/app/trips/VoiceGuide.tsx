@@ -91,7 +91,7 @@ export function VoiceGuide({
             onConfirm()
             return
           }
-          notice = '저장하려면 네, 고치려면 장소 다시처럼 말씀해 주세요.'
+          notice = '저장하려면 네, 고치려면 목적 다시, 장소 다시처럼 말씀해 주세요.'
           continue
         }
 
@@ -150,7 +150,7 @@ export function VoiceGuide({
         {heard && <p className="text-xs text-slate-500">들은 말: {heard}</p>}
       </div>
       <p className="text-[11px] text-slate-500">
-        &quot;다시&quot;, &quot;장소 다시&quot;, &quot;그만&quot; 이라고 말할 수 있어요. 음성은 글자로 바꾸기 위해 브라우저 업체 서버로 전송될 수 있어요.
+        &quot;다시&quot;, &quot;목적 다시&quot;, &quot;장소 다시&quot;, &quot;그만&quot; 이라고 말할 수 있어요.
       </p>
     </div>
   )

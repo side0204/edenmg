@@ -39,10 +39,22 @@ export const isYes = (t: string) => !isNo(t) && /^(네|넵|예|응|그래|맞아
 export const isSkip = (t: string) => /^(없|건너|패스|넘어|몰라|모르|아니|아뇨|안\s*(했|넣|갔))/.test(t.trim())
 export const isStop = (t: string) => /^(그만|중지|취소|종료)(해|해\s*줘)?$/.test(t.trim())
 
-/** "다시" → '' (직전 항목), "장소 다시" → '장소', 해당 없음 → null */
+// 화면의 항목 이름을 어떻게 불러도 같은 항목으로
+const REDO_WORDS: Record<string, string> = {
+  업무목적: '목적', 목적: '목적', 업무: '목적',
+  외근장소: '장소', 장소: '장소',
+  차량: '차량', 차: '차',
+  동행인: '동행인', 동행: '동행',
+  도착킬로수: '킬로수', 도착킬로: '킬로', 킬로수: '킬로수', 킬로: '킬로',
+  주유금액: '주유', 주유: '주유',
+  반납위치: '위치', 위치: '위치',
+}
+
+/** "다시" → '' (직전 항목), "업무 목적 수정" → '목적', 해당 없음 → null */
 export function parseRedo(t: string): string | null {
-  const m = t.trim().match(/^(목적|장소|차량|차|동행인|동행|킬로수|킬로|주유|위치)?\s*다시$/)
-  return m ? (m[1] ?? '') : null
+  const m = squash(t).match(/^(.*?)(은|는|을|를)?(다시|수정|고쳐|바꿔)(할게|해)?(줘)?요?$/)
+  if (!m) return null
+  return m[1] === '' ? '' : (REDO_WORDS[m[1]] ?? null)
 }
 
 export type VoiceVehicle = { id: string; label: string; inUseBy: string | null }
