@@ -1371,6 +1371,12 @@ owner 요구: 외근과 차량관리를 한 화면에서. 업무용/자차 구�
 - 직원 본인: `/settings/profile` 의 「비밀번호 변경」. 지금 비밀번호 확인 후 변경
 - 메일 방식 재설정은 없음. DB 변경 없음
 
+### 🔒 직원 계정 권한 구멍 막기 (2026-12-28, 마이그 0096)
+
+- [`0096_employee_access_hardening.sql`](./supabase/migrations/0096_employee_access_hardening.sql): 가입 요청의 `permission` 무시 · `current_employee()` 는 활성 계정만 · 비관리자 본인 수정은 허용 컬럼만 (트리거)
+- **직원이 직접 바꾸는 `employees` 컬럼을 새로 만들면** `guard_employee_self_update()` 의 허용 목록에도 추가해야 저장됨
+- Supabase 「Allow new users to sign up」 은 꺼 둘 것. 앱의 `/signup` 은 서비스 롤 `createUser` 라 영향 없음
+
 ### 🟡 미완 / 후속
 
 - **운영 작업 (owner 가 Supabase Dashboard 에서 SQL 실행 필요)** ⚠️
