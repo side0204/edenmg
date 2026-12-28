@@ -60,6 +60,27 @@ export function TransportTag({ transport, label }: { transport: TransportKind; l
   )
 }
 
+/** 차량번호(위) + 차종(아래). 좁은 칸에서 잘리지 않도록 줄바꿈한다 */
+export function VehicleCell({
+  transport,
+  number,
+  model,
+}: {
+  transport: TransportKind
+  number: string
+  model: string | null
+}) {
+  return (
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <span className="flex items-start gap-1.5">
+        <Dot className={`mt-[5px] ${TRANSPORT_DOT[transport]}`} size="h-1.5 w-1.5" />
+        <span className="min-w-0 break-words">{number}</span>
+      </span>
+      {model ? <span className="break-words pl-3 text-[11px] leading-[14px] text-slate-500">{model}</span> : null}
+    </div>
+  )
+}
+
 export function TransportLegend() {
   return (
     <div className="flex gap-4 text-[11px] text-slate-500">

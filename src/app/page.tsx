@@ -33,6 +33,7 @@ import {
 } from '@/lib/home-cards'
 import { signOut } from './login/actions'
 import TripHomeCard from './TripHomeCard'
+import { vehicleParts } from '@/lib/trips'
 import TodayWorksCard, {
   type ActiveCheckRow,
   type ClosedCheckRow,
@@ -575,6 +576,7 @@ export default async function Home() {
             : t.transport === '자차'
               ? t.personal_plate ?? '자차'
               : t.other_note ?? '기타',
+        vehicle: vehicleParts({ ...t, vehicle: vehicles.find((x) => x.id === t.vehicle_id) }),
         companions: (companionsByTrip.get(t.id) ?? []).map((c) => c.name),
         isMine: t.driver_employee_id === employee.id,
         isRiding: (companionsByTrip.get(t.id) ?? []).some((c) => c.id === employee.id),

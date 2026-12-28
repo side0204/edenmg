@@ -11,6 +11,7 @@ import {
   todayKST,
   todayRangeKST,
   transportText,
+  vehicleParts,
   type TransportKind,
 } from '@/lib/trips'
 import {
@@ -25,6 +26,7 @@ import {
   TransportLegend,
   TransportTag,
   TwoLine,
+  VehicleCell,
 } from './ui'
 import ElapsedText from './ElapsedText'
 import TripCancelButton from './TripCancelButton'
@@ -285,18 +287,8 @@ export default async function TripsPage() {
     if (t.expected_arrival_at) return { top: `${dep} → ${hmKST(t.expected_arrival_at)}`, bottom: '예정' }
     return { top: `${dep} → —`, bottom: '도착 미정' }
   }
-  const transportCell = (t: TripRow) => (
-    <TransportTag
-      transport={t.transport}
-      label={
-        t.transport === '업무용'
-          ? vehicleById.get(t.vehicle_id ?? '')?.plate_number ?? '업무용'
-          : t.transport === '자차'
-            ? t.personal_plate ?? '자차'
-            : t.other_note ?? '기타'
-      }
-    />
-  )
+  const partsOf = (t: TripRow) => vehicleParts({ ...t, vehicle: vehicleById.get(t.vehicle_id ?? '') })
+  const transportCell = (t: TripRow) => <VehicleCell transport={t.transport} {...partsOf(t)} />
   const nameCell = (t: TripRow) => (
     <TwoLine
       top={
@@ -408,6 +400,12 @@ export default async function TripsPage() {
                 <p className="text-sm text-slate-800 dark:text-slate-200">
                   <b>{pickName(ridingTrip.employees)}</b> 님 외근에 동행 · {ridingTrip.place ?? '—'} · {hmKST(ridingTrip.departed_at)} 출발
                 </p>
+                <p className="text-[13px] text-slate-600">
+                  <TransportTag
+                    transport={ridingTrip.transport}
+                    label={transportText({ ...ridingTrip, vehicleLabel: vehicleLabel(ridingTrip.vehicle_id) })}
+                  />
+                </p>
                 <p className="text-xs text-slate-500">도착 처리는 외근을 시작한 운전자가 합니다.</p>
               </div>
             ) : (
@@ -448,10 +446,10 @@ export default async function TripsPage() {
               {/* 모바일 4열 */}
               <Table className="md:hidden">
                 <colgroup>
-                  <col className="w-[72px]" />
+                  <col className="w-[66px]" />
                   <col />
                   <col className="w-[78px]" />
-                  <col className="w-[72px]" />
+                  <col className="w-[84px]" />
                 </colgroup>
                 <thead>
                   <tr>
@@ -541,7 +539,11 @@ export default async function TripsPage() {
                           )}
                         </td>
                         <td className={TD}>
-                          <TransportTag transport={t.transport} label={transportText({ ...t, vehicleLabel: vehicleLabel(t.vehicle_id) })} />
+                          {t.transport === '업무용' ? (
+                            transportCell(t)
+                          ) : (
+                            <TransportTag transport={t.transport} label={transportText(t)} />
+                          )}
                         </td>
                         <td className={`${TD} text-right`}>{t.start_odometer_km?.toLocaleString() ?? '—'}</td>
                         <td className={`${TD} text-right`}>{km !== null ? `${km.toLocaleString()} km` : '—'}</td>

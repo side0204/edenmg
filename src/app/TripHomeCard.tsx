@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { Car } from 'lucide-react'
 import { hmKST, type TransportKind } from '@/lib/trips'
-import { BigTimes, StatusText, TD, TH, Table, TransportLegend, TransportTag, TwoLine } from './trips/ui'
+import { BigTimes, StatusText, TD, TH, Table, TransportLegend, TransportTag, TwoLine, VehicleCell } from './trips/ui'
 import ElapsedText from './trips/ElapsedText'
 
 export type TripHomeRow = {
@@ -14,6 +14,7 @@ export type TripHomeRow = {
   expectedArrivalAt: string | null
   transport: TransportKind
   transportLabel: string
+  vehicle: { number: string; model: string | null }
   companions: string[]
   isMine: boolean
   isRiding: boolean
@@ -82,7 +83,7 @@ export default function TripHomeCard({
           {riding ? (
             <p className="text-sm text-slate-700 dark:text-slate-300">
               <StatusText text="외근 중 (동승)" tone="emerald" /> <b>{riding.driverName}</b> 님과 · {riding.place ?? '—'} ·{' '}
-              {hmKST(riding.departedAt)} 출발
+              {hmKST(riding.departedAt)} 출발 · {riding.transportLabel}
             </p>
           ) : (
             <p className="text-sm text-slate-500">지금 외근 중이 아닙니다.</p>
@@ -112,7 +113,7 @@ export default function TripHomeCard({
             <col className="w-[64px]" />
             <col />
             <col className="w-[78px]" />
-            <col className="w-[70px]" />
+            <col className="w-[84px]" />
           </colgroup>
           <thead>
             <tr>
@@ -138,7 +139,7 @@ export default function TripHomeCard({
                   />
                 </td>
                 <td className={TD}>
-                  <TransportTag transport={t.transport} label={t.transportLabel.split(' ')[0]} />
+                  <VehicleCell transport={t.transport} {...t.vehicle} />
                 </td>
               </tr>
             ))}

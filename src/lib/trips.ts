@@ -147,3 +147,15 @@ export function transportText(t: {
   if (t.transport === '자차') return t.personal_plate ? `자차 ${t.personal_plate}` : '자차'
   return t.other_note || '기타'
 }
+
+/** 표에서 두 줄로 보여줄 차량번호 + 차종. 차종은 업무용만 (차량 등록의 차명). */
+export function vehicleParts(t: {
+  transport: TransportKind
+  vehicle?: { plate_number: string; name: string } | null
+  personal_plate?: string | null
+  other_note?: string | null
+}): { number: string; model: string | null } {
+  if (t.transport === '업무용') return { number: t.vehicle?.plate_number ?? '업무용', model: t.vehicle?.name ?? null }
+  if (t.transport === '자차') return { number: t.personal_plate ?? '자차', model: null }
+  return { number: t.other_note || '기타', model: null }
+}
