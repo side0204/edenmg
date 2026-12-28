@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { ChevronLeft, Lock, UserCog } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { updateMyProfile } from './actions'
+import PasswordChangeForm from './PasswordChangeForm'
 
 type Permission = 'worker' | 'team_member' | 'team_leader' | 'admin'
 
@@ -166,10 +167,12 @@ export default async function MyProfilePage() {
           </button>
         </form>
 
+        <PasswordChangeForm />
+
         <div className="rounded-xl border border-slate-200 bg-white p-4 text-xs text-slate-500 space-y-1">
           <p>
-            <span className="font-medium text-slate-700">비밀번호 변경</span> 은 별도로 제공하지 않습니다.
-            로그아웃 후 로그인 화면의 「비밀번호 재설정」 기능을 사용하세요.
+            <span className="font-medium text-slate-700">비밀번호를 잊었다면</span> 관리자에게 임시
+            비밀번호를 요청하세요.
           </p>
           <p>
             <span className="font-medium text-slate-700">권한·직급·팀·직무·본사/현장</span> 변경은 관리자에게 요청하세요.

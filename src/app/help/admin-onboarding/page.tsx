@@ -109,9 +109,9 @@ export default function Page() {
       <div className="space-y-2">
         <FaqItem q="기존 직원이 비밀번호를 잊었어요">
           <p>
-            현재 「비밀번호 재설정」 자동 흐름은 미지원. Supabase Dashboard 의 Auth →
-            Users 에서 해당 user → Send password recovery 로 직접 발송하거나, 임시
-            비밀번호로 재설정 후 직원에게 전달.
+            /admin/employees 의 직원 카드에서 <b>「임시 비밀번호 발급」</b> 을 누르고 「안내 문구
+            복사」 로 본인에게만 보내세요. 비밀번호는 닫으면 다시 볼 수 없고, 못 적었으면 새로
+            발급하면 됩니다. 직원은 로그인 후 홈 ⚙ 설정 → 내 프로필 → 비밀번호 변경에서 바꿉니다.
           </p>
         </FaqItem>
         <FaqItem q="권한을 잘못 부여했어요">

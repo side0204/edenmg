@@ -13,6 +13,7 @@ import {
   updateVehiclePlate,
 } from './actions'
 import WorkplaceToggle from './WorkplaceToggle'
+import TempPasswordButton from './TempPasswordButton'
 import { toggleCanManageStock } from '../../stock/actions'
 import { FieldSelect } from './FieldSelect'
 import {
@@ -449,6 +450,9 @@ export default async function EmployeesPage() {
                     </button>
                   </form>
                 </div>
+
+                {/* 비밀번호를 잊은 직원용. 본인은 「내 프로필」 에서 변경 */}
+                {!isSelf && <TempPasswordButton id={emp.id} name={emp.name} />}
 
                 {/* 퇴사 처리 — 본인 제외. 데이터는 보존되며 로그인만 차단됨. */}
                 {!isSelf && (

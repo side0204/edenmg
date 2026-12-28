@@ -99,7 +99,7 @@ export const SCENARIOS: Scenario[] = [
     permissions: ['admin'],
     workTypes: [],
     routes: ['/admin/employees'],
-    lastReviewed: '2026-05-23',
+    lastReviewed: '2026-12-28',
   },
 ]
 
