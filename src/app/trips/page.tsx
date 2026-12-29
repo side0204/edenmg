@@ -310,6 +310,13 @@ export default async function TripsPage() {
       transportLabel: transportText({ ...t, vehicleLabel: vehicleLabel(t.vehicle_id) }),
       companions: companionNames(t.id),
     })
+  // 관리자는 다른 사람 외근의 운전자도 변경 가능
+  const adminHandover = (t: TripRow) =>
+    isAdmin && t.driver_employee_id !== me.id && !t.returned_at && t.transport === '업무용' ? (
+      <Link href={`/trips/${t.id}/handover`} className="text-xs font-semibold text-slate-600 underline underline-offset-2">
+        운전자 변경
+      </Link>
+    ) : null
   // 도착 직후 알릴 수 있게, 오늘 마친 내 외근 중 가장 최근 것
   const myLastDone = trips.find((t) => t.driver_employee_id === me.id && t.returned_at) ?? null
   const progressOf = (t: TripRow) => {
@@ -397,6 +404,14 @@ export default async function TripsPage() {
               </span>
             </div>
             <ShareTripButton text={shareText(myTrip)} label="카톡으로 출발 알리기" />
+            {myTrip.transport === '업무용' && (
+              <Link
+                href={`/trips/${myTrip.id}/handover`}
+                className="block rounded-[14px] bg-white px-4 py-3 text-center text-base font-bold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50"
+              >
+                운전자 변경
+              </Link>
+            )}
             <Link
               href={`/trips/${myTrip.id}/end`}
               className="block rounded-[14px] bg-emerald-600 px-4 py-[15px] text-center text-base font-bold text-white hover:bg-emerald-700 active:bg-emerald-800"
@@ -492,7 +507,10 @@ export default async function TripsPage() {
                         <td className={TD}>
                           <TwoLine top={tc.top} bottom={tc.bottom} />
                         </td>
-                        <td className={TD}>{transportCell(t)}</td>
+                        <td className={TD}>
+                          {transportCell(t)}
+                          {adminHandover(t)}
+                        </td>
                       </tr>
                     )
                   })}
@@ -573,6 +591,7 @@ export default async function TripsPage() {
                               도착
                             </Link>
                           )}
+                          {adminHandover(t)}
                         </td>
                       </tr>
                     )

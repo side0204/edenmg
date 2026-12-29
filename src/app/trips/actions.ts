@@ -293,6 +293,33 @@ export async function endTrip(formData: FormData) {
   redirect('/trips?ok=' + encodeURIComponent('도착 처리했습니다'))
 }
 
+// ===== 운전자 변경 (업무용 차량) =========================================
+//
+// 지금 외근을 끝내고 같은 차량으로 새 운전자의 외근을 시작. 검증·저장은 0097 RPC 가 한 번에 처리.
+// 폼 필드: trip_id*, new_driver_id*, place*, odometer_km, companion_ids
+export async function handoverTrip(formData: FormData) {
+  const tripId = String(formData.get('trip_id') ?? '').trim()
+  if (!tripId) fail('/trips', '외근 id 가 없습니다.')
+  const back = `/trips/${tripId}/handover`
+  const newDriverId = String(formData.get('new_driver_id') ?? '').trim()
+  if (!newDriverId) fail(back, '새 운전자를 선택하세요.')
+
+  const { supabase } = await requireMe()
+  const { error } = await supabase.rpc('vehicle_trip_handover', {
+    _trip_id: tripId,
+    _new_driver_id: newDriverId,
+    _place: String(formData.get('place') ?? '').trim(),
+    _odometer_km: parseIntOrNull(formData.get('odometer_km')),
+    _companion_ids: parseIdArray(formData.get('companion_ids')),
+  })
+  if (error) fail(back, error.message)
+
+  revalidatePath('/trips')
+  revalidatePath('/vehicles')
+  revalidatePath('/')
+  redirect('/trips?ok=' + encodeURIComponent('운전자를 변경했습니다'))
+}
+
 // 출발 후 10분 내 취소 — 0084 의 vehicle_trip_cancel RPC 재사용 (동행인은 cascade 삭제)
 export async function cancelTrip(formData: FormData) {
   const tripId = String(formData.get('trip_id') ?? '').trim()

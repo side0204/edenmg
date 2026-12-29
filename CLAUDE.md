@@ -1369,6 +1369,7 @@ owner 요구: 외근과 차량관리를 한 화면에서. 업무용/자차 구�
 
 - [`ShareTripButton`](./src/app/trips/ShareTripButton.tsx): 출발·도착 내용을 직원이 직접 카톡 채팅방에 공유. 휴대폰은 기본 공유창, PC 는 복사. 카카오 API·키·DB 변경 없음. 자동 발송(알림톡)은 미도입
 - 도착 화면에서 출발시간 수정 가능 (날짜는 고정)
+- 운전자 변경 ([`/trips/[id]/handover`](./src/app/trips/[id]/handover/page.tsx), 마이그 [`0097`](./supabase/migrations/0097_vehicle_trip_handover.sql)): 업무용 차량만. 기존 외근을 끝내고 같은 차량으로 새 운전자의 외근을 시작 (기록 2건). 현재 운전자 또는 관리자만, 새 운전자가 외근 중이면 차단
 
 ### ✅ 완료 (비밀번호 재발급·변경, 2026-12-28)
 
