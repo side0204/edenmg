@@ -11,6 +11,7 @@ import {
   todayKST,
   todayRangeKST,
   transportText,
+  tripShareText,
   vehicleParts,
   type TransportKind,
 } from '@/lib/trips'
@@ -30,6 +31,7 @@ import {
 } from './ui'
 import ElapsedText from './ElapsedText'
 import TripCancelButton from './TripCancelButton'
+import ShareTripButton from './ShareTripButton'
 
 type Permission = 'worker' | 'team_member' | 'team_leader' | 'admin'
 
@@ -301,6 +303,15 @@ export default async function TripsPage() {
       wrap
     />
   )
+  const shareText = (t: TripRow) =>
+    tripShareText({
+      ...t,
+      driverName: me.name,
+      transportLabel: transportText({ ...t, vehicleLabel: vehicleLabel(t.vehicle_id) }),
+      companions: companionNames(t.id),
+    })
+  // 도착 직후 알릴 수 있게, 오늘 마친 내 외근 중 가장 최근 것
+  const myLastDone = trips.find((t) => t.driver_employee_id === me.id && t.returned_at) ?? null
   const progressOf = (t: TripRow) => {
     if (!t.expected_arrival_at) return 0.35
     const a = new Date(t.departed_at).getTime()
@@ -385,6 +396,7 @@ export default async function TripsPage() {
                 )}
               </span>
             </div>
+            <ShareTripButton text={shareText(myTrip)} label="카톡으로 출발 알리기" />
             <Link
               href={`/trips/${myTrip.id}/end`}
               className="block rounded-[14px] bg-emerald-600 px-4 py-[15px] text-center text-base font-bold text-white hover:bg-emerald-700 active:bg-emerald-800"
@@ -410,6 +422,14 @@ export default async function TripsPage() {
               </div>
             ) : (
               <p className="text-sm text-slate-500">지금 외근 중이 아닙니다.</p>
+            )}
+            {myLastDone && (
+              <div className="space-y-1.5">
+                <p className="text-[13px] text-slate-600">
+                  마친 외근: {myLastDone.place ?? '—'} · {hmKST(myLastDone.returned_at)} 도착
+                </p>
+                <ShareTripButton text={shareText(myLastDone)} label="카톡으로 도착 알리기" />
+              </div>
             )}
             <Link
               href="/trips/new"

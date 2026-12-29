@@ -169,3 +169,29 @@ export function vehicleParts(t: {
   if (t.transport === '자차') return { number: t.personal_plate ?? '자차', model: null }
   return { number: t.other_note || '기타', model: null }
 }
+
+/** 카톡으로 보낼 외근 알림 글. 도착했으면 도착 알림, 아니면 출발 알림 */
+export function tripShareText(t: {
+  driverName: string
+  purpose: string | null
+  place: string | null
+  departed_at: string
+  expected_arrival_at: string | null
+  returned_at: string | null
+  transportLabel: string
+  companions: string[]
+}): string {
+  const times = t.returned_at
+    ? `출발 ${hmKST(t.departed_at)} / 도착 ${hmKST(t.returned_at)}`
+    : `출발 ${hmKST(t.departed_at)}` + (t.expected_arrival_at ? ` / 도착 예정 ${hmKST(t.expected_arrival_at)}` : '')
+  return [
+    `[외근 ${t.returned_at ? '도착' : '출발'}] ${t.driverName}`,
+    t.purpose && `목적: ${t.purpose}`,
+    t.place && `장소: ${t.place}`,
+    times,
+    `이동: ${t.transportLabel}`,
+    t.companions.length > 0 && `동행: ${t.companions.join(', ')}`,
+  ]
+    .filter(Boolean)
+    .join('\n')
+}
