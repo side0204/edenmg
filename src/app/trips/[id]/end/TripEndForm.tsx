@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import type { TransportKind } from '@/lib/trips'
+import { dateKST, hmInputKST, kstDateTimeToIso, todayKST, type TransportKind } from '@/lib/trips'
 import { isSkip, isYes, parseKoreanNumber, parseStartKm } from '@/lib/voice'
 import { endTrip } from '../../actions'
 import { VoiceGuide, type VoiceStep } from '../../VoiceGuide'
@@ -11,22 +11,23 @@ const INPUT =
 const LABEL = 'block text-[13px] font-semibold tracking-tight text-slate-700 dark:text-slate-300'
 const HINT = 'ml-1.5 font-medium text-slate-500'
 
-function nowHm(): string {
-  return new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false })
-    .format(new Date())
-    .replace(/^24/, '00')
-}
-
 export function TripEndForm({
   tripId,
   transport,
+  departedAt,
   startKm,
 }: {
   tripId: string
   transport: TransportKind
+  departedAt: string
   startKm: number | null
 }) {
-  const [arrived, setArrived] = useState<string>(() => nowHm())
+  const [arrived, setArrived] = useState<string>(() => hmInputKST(new Date().toISOString()))
+  const [departed, setDeparted] = useState<string>(() => hmInputKST(departedAt))
+  const departedDate = dateKST(departedAt)
+  const departedIso = kstDateTimeToIso(departedDate, departed)
+  const arrivedIso = kstDateTimeToIso(todayKST(), arrived)
+  const timeReversed = departedIso !== null && arrivedIso !== null && arrivedIso < departedIso
   const [endKm, setEndKm] = useState('')
   const [refueled, setRefueled] = useState(false)
 
@@ -130,12 +131,26 @@ export function TripEndForm({
       <div className="grid grid-cols-2 gap-3">
         <label className="block space-y-1.5">
           <span className={LABEL}>
+            출발시간
+            <span className={HINT}>
+              {departedDate === todayKST() ? '틀리면 수정' : `${Number(departedDate.slice(5, 7))}월 ${Number(departedDate.slice(8))}일`}
+            </span>
+          </span>
+          <input name="departed_time" type="time" required value={departed} onChange={(e) => setDeparted(e.currentTarget.value)} className={INPUT} />
+        </label>
+        <label className="block space-y-1.5">
+          <span className={LABEL}>
             도착시간 <span className="text-rose-600">*</span>
           </span>
           <input name="arrived_time" type="time" required value={arrived} onChange={(e) => setArrived(e.currentTarget.value)} className={INPUT} />
         </label>
+        {timeReversed && (
+          <p role="alert" className="col-span-2 text-[13px] font-semibold text-rose-600">
+            도착시간이 출발시간보다 빠릅니다. 출발시간을 실제 시간으로 고쳐 주세요.
+          </p>
+        )}
         {hasVehicle && (
-          <label className="block space-y-1.5">
+          <label className="col-span-2 block space-y-1.5">
             <span className={LABEL}>
               도착 km<span className={HINT}>선택</span>
             </span>

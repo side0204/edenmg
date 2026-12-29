@@ -8,6 +8,8 @@ import {
   OTHER_TRANSPORT_OPTIONS,
   TRANSPORT_VALUES,
   VEHICLE_LOG_KINDS,
+  dateKST,
+  hmInputKST,
   kstDateTimeToIso,
   todayKST,
   type TransportKind,
@@ -199,13 +201,14 @@ export async function startTrip(formData: FormData) {
 
 // ===== 도착 · 반납 ======================================================
 //
-// 폼 필드: trip_id*, arrived_time (HH:MM 오늘 KST · 비우면 지금), end_odometer_km,
+// 폼 필드: trip_id*, departed_time (HH:MM, 출발 날짜는 그대로 · 잘못 입력한 출발시간 수정), arrived_time (HH:MM 오늘 KST · 비우면 지금), end_odometer_km,
 //          refueled (on), refuel_amount_krw, return_location, notes
 export async function endTrip(formData: FormData) {
   const tripId = String(formData.get('trip_id') ?? '').trim()
   if (!tripId) fail('/trips', '외근 id 가 없습니다.')
   const back = `/trips/${tripId}/end`
 
+  const departedTime = String(formData.get('departed_time') ?? '').trim()
   const arrivedTime = String(formData.get('arrived_time') ?? '').trim()
   const endKm = parseIntOrNull(formData.get('end_odometer_km'))
   // 도착 시 음성으로 고친 출발 km (없으면 기존 값 유지)
@@ -224,7 +227,7 @@ export async function endTrip(formData: FormData) {
 
   const { data: tRow } = await supabase
     .from('vehicle_trips')
-    .select('id, driver_employee_id, departed_at, returned_at, start_odometer_km, transport')
+    .select('id, driver_employee_id, departed_at, returned_at, expected_arrival_at, start_odometer_km, transport')
     .eq('id', tripId)
     .maybeSingle()
   const trip = tRow as {
@@ -232,6 +235,7 @@ export async function endTrip(formData: FormData) {
     driver_employee_id: string
     departed_at: string
     returned_at: string | null
+    expected_arrival_at: string | null
     start_odometer_km: number | null
     transport: TransportKind
   } | null
@@ -252,11 +256,26 @@ export async function endTrip(formData: FormData) {
     if (!iso) fail(back, '도착시간 형식이 올바르지 않습니다.')
     arrivedAt = iso
   }
-  if (arrivedAt < trip.departed_at) fail(back, '도착시간은 출발시간 이후여야 합니다.')
+  // 바뀐 경우에만 덮어써서 원래 기록의 초 단위를 보존
+  let departedAt = trip.departed_at
+  if (departedTime && departedTime !== hmInputKST(trip.departed_at)) {
+    const iso = kstDateTimeToIso(dateKST(trip.departed_at), departedTime)
+    if (!iso) fail(back, '출발시간 형식이 올바르지 않습니다.')
+    departedAt = iso
+  }
+  const departedMs = new Date(departedAt).getTime()
+  if (new Date(arrivedAt).getTime() < departedMs) {
+    fail(back, '도착시간이 출발시간보다 빠릅니다. 출발시간을 확인해 주세요.')
+  }
+  // DB 제약: 도착 예정 >= 출발. 출발을 늦춰 어긋나면 예정은 비운다
+  const expectedAt =
+    trip.expected_arrival_at && new Date(trip.expected_arrival_at).getTime() >= departedMs ? trip.expected_arrival_at : null
 
   const { error } = await supabase
     .from('vehicle_trips')
     .update({
+      departed_at: departedAt,
+      expected_arrival_at: expectedAt,
       returned_at: arrivedAt,
       start_odometer_km: startKm,
       end_odometer_km: endKm,

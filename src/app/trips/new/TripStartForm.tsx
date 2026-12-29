@@ -209,6 +209,11 @@ export function TripStartForm({
           </span>
           <input name="expected_time" type="time" className={INPUT} />
         </label>
+        {departed > nowHm() && (
+          <p role="alert" className="col-span-2 text-[13px] font-semibold text-rose-600">
+            출발시간이 지금보다 늦습니다. 오전·오후를 확인해 주세요.
+          </p>
+        )}
       </div>
 
       <div className="space-y-1.5">

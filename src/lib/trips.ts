@@ -53,7 +53,17 @@ export const LOG_KIND_DOT: Record<VehicleLogKind | '운행', string> = {
 // ===== 시간 헬퍼 (KST) =================================================
 
 export function todayKST(): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date())
+  return dateKST(new Date().toISOString())
+}
+
+/** 'YYYY-MM-DD' (Asia/Seoul) */
+export function dateKST(iso: string): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date(iso))
+}
+
+/** <input type="time"> 에 넣는 'HH:MM' (자정은 00:MM) */
+export function hmInputKST(iso: string): string {
+  return hmKST(iso).replace(/^24/, '00')
 }
 
 /** 'HH:MM' (Asia/Seoul) */

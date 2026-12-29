@@ -106,7 +106,7 @@ export default async function EndTripPage({ params }: { params: Promise<{ id: st
           />
         </section>
 
-        <TripEndForm tripId={trip.id} transport={trip.transport} startKm={trip.start_odometer_km} />
+        <TripEndForm tripId={trip.id} transport={trip.transport} departedAt={trip.departed_at} startKm={trip.start_odometer_km} />
       </div>
     </main>
   )
